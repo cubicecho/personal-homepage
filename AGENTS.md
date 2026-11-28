@@ -83,7 +83,7 @@ npm run sso:reset              # forget the paired sign-in provider, when nobody
     setting (`use-site-layout.ts`, `layout-settings.tsx`) and the columns a section has room for
     (`use-section-columns.ts`).
   - `web/src/search/`: the launcher (Ctrl/⌘+K), its query parsing, and `hotkeys.ts`, the one place every
-    shortcut's chord and "may a shortcut start here" check live.
+    shortcut's chord lives (listening is cubeui's `useHotkey`).
   - `web/src/status/`: status marks and polling.
   - `web/src/frames/`: the framing warning.
   - `web/src/widgets/`: the card, its per-type views, `useWidgetData` and the editor.
@@ -98,8 +98,9 @@ npm run sso:reset              # forget the paired sign-in provider, when nobody
 
 ## Rules specific to this repo
 
-- **Every keyboard shortcut holds Ctrl or ⌘.** No bare-key shortcuts. Define a new one as a `Chord` in
-  `web/src/search/hotkeys.ts`, gate it with `canStartShortcut`, and list it in the shortcuts dialog.
+- **Every keyboard shortcut holds Ctrl or ⌘.** No bare-key shortcuts. Define a new one as a `Chord` (`mod+…`) in
+  `web/src/search/hotkeys.ts`, listen with cubeui's `useHotkey` (it stays quiet while typing and behind a dialog
+  or menu), draw its keys with `chordKeys` and `Kbd`, and list it in the shortcuts dialog.
 - **Editing controls show only in edit mode.** A new ⋯, Add or move control reads `useIsEditing()`, not
   `useCanEdit()`; `useCanEdit()` is for whether someone may switch edit mode on at all.
 

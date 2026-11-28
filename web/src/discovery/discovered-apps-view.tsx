@@ -15,7 +15,7 @@ import { useToast } from '@/components/ui/toast';
 import { Ban, ExternalLink, Radar, RefreshCw } from '@/core/app-icons';
 import { iconElement } from '@/core/page-icons';
 import { messageOf } from '@/lib/error-message';
-import { timeAgo } from '@/widgets/use-widget-data';
+import { formatAgo } from '@/lib/format';
 import { AddDiscoveredDialog } from './add-discovered-dialog';
 import {
   type DiscoveredApp,
@@ -61,7 +61,7 @@ function sourceLine(source: DiscoverySource, now: number): string {
   if (source.error !== null) {
     return source.error;
   }
-  const when = source.lastScanAt === null ? 'not asked yet' : `asked ${timeAgo(source.lastScanAt, now)}`;
+  const when = source.lastScanAt === null ? 'not asked yet' : `asked ${formatAgo(source.lastScanAt, now)}`;
   return `${source.found} found, ${when}.`;
 }
 
@@ -181,7 +181,7 @@ function AppRow({ app, onAdd }: { app: DiscoveredApp; onAdd: () => void }) {
           {iconElement(app.icon, Radar, app.iconUrl)}
         </span>
       }
-      description={`${host} · ${SOURCE_LABELS[app.source]} · last seen ${timeAgo(app.lastSeenAt, Date.now())}`}
+      description={`${host} · ${SOURCE_LABELS[app.source]} · last seen ${formatAgo(app.lastSeenAt, Date.now())}`}
       meta={<PlacementBadge app={app} />}
       actionSlot={
         <Menu>

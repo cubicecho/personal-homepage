@@ -26,6 +26,7 @@ import {
 } from '@/components/sidebar';
 import { SidebarLayout } from '@/components/split-layout';
 import { Button } from '@/components/ui/button';
+import { chordLabel } from '@/components/ui/hotkey';
 import { Plus, Settings } from '@/components/ui/icons';
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@/components/ui/menu';
 import { ThemePicker } from '@/components/ui/theme-picker';
@@ -35,7 +36,7 @@ import { setUnauthenticatedHandler } from '@/core/gql';
 import { iconElement } from '@/core/page-icons';
 import { PageDialog } from '@/pages/page-dialog';
 import { type Page, usePages } from '@/pages/use-pages';
-import { chordLabel, FOLD_CHORD, SHORTCUTS_CHORD } from '@/search/hotkeys';
+import { FOLD_CHORD, SHORTCUTS_CHORD } from '@/search/hotkeys';
 import { SearchButton, SearchProvider } from '@/search/search-launcher';
 import { EditModeProvider, EditModeToggle } from '@/shell/edit-mode';
 import { ShortcutsProvider, useShortcuts } from '@/shell/shortcuts-dialog';

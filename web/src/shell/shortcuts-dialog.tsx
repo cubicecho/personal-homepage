@@ -1,18 +1,10 @@
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from 'react';
 import { DialogLayout } from '@/components/dialog-layout';
 import { Button } from '@/components/ui/button';
-import {
-  type Chord,
-  canStartShortcut,
-  chordKeys,
-  commandKeyLabel,
-  EDIT_MODE_CHORD,
-  FOLD_CHORD,
-  matchesChord,
-  SEARCH_CHORD,
-  SHORTCUTS_CHORD,
-} from '@/search/hotkeys';
-import { useSearchEngines } from '@/search/search-launcher';
+import { type Chord, chordKeys, useHotkey } from '@/components/ui/hotkey';
+import { EDIT_MODE_CHORD, FOLD_CHORD, NEW_TAB_CHORD, SEARCH_CHORD, SHORTCUTS_CHORD } from '@/search/hotkeys';
+import { Keys, useSearchEngines } from '@/search/search-launcher';
+import { useCloseOnChord } from '@/search/use-close-on-chord';
 import { useEditMode } from './edit-mode';
 
 /** What the rest of the app can ask of the shortcuts dialog. */
@@ -31,34 +23,15 @@ const ShortcutsContext = createContext<ShortcutsControls | null>(null);
  * @returns The provider and the dialog.
  *
  * @remarks
- * The chord opens the dialog under the usual rules (`canStartShortcut`), and closes it again while it is
- * the dialog that is open.
+ * The chord opens the dialog under the usual rules (`useHotkey`: not while typing, not behind another
+ * dialog or menu), and closes it again while it is the dialog that is open.
  */
 export function ShortcutsProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
   const openShortcuts = useCallback(() => setIsOpen(true), []);
 
-  useEffect(() => {
-    /**
-     * Opens or closes the dialog on Ctrl/⌘+/.
-     *
-     * @param event - The key press.
-     */
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (matchesChord(event, SHORTCUTS_CHORD) === false) {
-        return;
-      }
-      if (isOpen) {
-        event.preventDefault();
-        setIsOpen(false);
-      } else if (canStartShortcut(event)) {
-        event.preventDefault();
-        setIsOpen(true);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen]);
+  useHotkey(SHORTCUTS_CHORD, openShortcuts, { enabled: isOpen === false });
+  useCloseOnChord(SHORTCUTS_CHORD, isOpen, () => setIsOpen(false));
 
   const controls = useMemo(() => ({ openShortcuts }), [openShortcuts]);
   return (
@@ -81,28 +54,6 @@ export function useShortcuts(): ShortcutsControls {
     throw new Error('useShortcuts is used outside ShortcutsProvider.');
   }
   return controls;
-}
-
-/**
- * Keys as the dialog draws them: one `<kbd>` each, side by side.
- *
- * @param props - The keys.
- * @param props.keys - In the order they are pressed.
- * @returns The keys.
- */
-function Keys({ keys }: { keys: readonly string[] }) {
-  return (
-    <span className="flex shrink-0 flex-row items-center gap-1">
-      {keys.map((key) => (
-        <kbd
-          key={key}
-          className="min-w-6 rounded border border-foreground/20 bg-foreground/5 px-1.5 py-0.5 text-center font-sans text-foreground/80 text-xs"
-        >
-          {key}
-        </kbd>
-      ))}
-    </span>
-  );
 }
 
 /** One shortcut: what it does, and its keys. */
@@ -154,7 +105,6 @@ function chordRow(label: string, chord: Chord): ShortcutRow {
 function ShortcutsDialog({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
   const { canEdit } = useEditMode();
   const engines = useSearchEngines().data ?? [];
-  const command = commandKeyLabel();
 
   const appRows: ShortcutRow[] = [
     chordRow('Search items, pages and the web', SEARCH_CHORD),
@@ -163,9 +113,9 @@ function ShortcutsDialog({ onOpenChange }: { onOpenChange: (open: boolean) => vo
     chordRow('Show these shortcuts', SHORTCUTS_CHORD),
   ];
   const searchRows: ShortcutRow[] = [
-    { label: 'Open the highlighted result', keys: ['↵'] },
-    { label: 'Open it in a new tab', keys: [command, '↵'] },
-    { label: 'Close search', keys: ['Esc'] },
+    { label: 'Open the highlighted result', keys: chordKeys('Enter') },
+    chordRow('Open it in a new tab', NEW_TAB_CHORD),
+    { label: 'Close search', keys: chordKeys('Escape') },
     ...engines.map((engine) => ({ label: `Search ${engine.name}`, keys: [`!${engine.prefix}`] })),
   ];
 

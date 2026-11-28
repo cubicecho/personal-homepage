@@ -1,8 +1,9 @@
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from 'react';
 import { useCanEdit } from '@/auth/use-access';
 import { Button } from '@/components/ui/button';
+import { chordLabel, useHotkey } from '@/components/ui/hotkey';
 import { Check, Pencil } from '@/components/ui/icons';
-import { canStartShortcut, chordLabel, EDIT_MODE_CHORD, matchesChord } from '@/search/hotkeys';
+import { EDIT_MODE_CHORD } from '@/search/hotkeys';
 import { browserStorage, effectiveEditing, readStoredEditing, writeStoredEditing } from './edit-mode-state';
 
 /** Edit mode, as the rest of the app reads and changes it. */
@@ -26,7 +27,7 @@ const EditModeContext = createContext<EditMode | null>(null);
  *
  * @remarks
  * Someone who can't edit is always in view mode and the chord does nothing for them. The chord follows
- * the same rules as every shortcut (`canStartShortcut`): never while typing, never behind a dialog or menu.
+ * the same rules as every shortcut (`useHotkey`): never while typing, never behind a dialog or menu.
  */
 export function EditModeProvider({ children }: { children: ReactNode }) {
   const canEdit = useCanEdit();
@@ -43,29 +44,15 @@ export function EditModeProvider({ children }: { children: ReactNode }) {
     [canEdit],
   );
 
-  useEffect(() => {
-    if (canEdit === false) {
-      return;
-    }
-    /**
-     * Toggles edit mode on Ctrl/⌘+Shift+E.
-     *
-     * @param event - The key press.
-     */
-    const onKeyDown = (event: KeyboardEvent): void => {
-      const isToggle = matchesChord(event, EDIT_MODE_CHORD) && canStartShortcut(event);
-      if (isToggle === false) {
-        return;
-      }
-      event.preventDefault();
+  useHotkey(
+    EDIT_MODE_CHORD,
+    () =>
       setWantsEditing((current) => {
         writeStoredEditing(browserStorage(), current === false);
         return current === false;
-      });
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [canEdit]);
+      }),
+    { enabled: canEdit },
+  );
 
   const value = useMemo(
     () => ({ isEditing: effectiveEditing(canEdit, wantsEditing), canEdit, setEditing }),

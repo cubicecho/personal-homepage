@@ -7,7 +7,6 @@ import {
   type ReactNode,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -22,15 +21,18 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command';
+import { chordKeys, chordLabel, useHotkey } from '@/components/ui/hotkey';
 import { Search } from '@/components/ui/icons';
+import { Kbd, KbdGroup } from '@/components/ui/kbd';
 import { ExternalLink, LayoutGrid } from '@/core/app-icons';
 import { request } from '@/core/gql';
 import { iconElement } from '@/core/page-icons';
 import { hostOf } from '@/pages/form-checks';
 import { ITEM_KINDS, OPENS_IN } from '@/pages/item-kinds';
 import { type Item, type Page, usePages } from '@/pages/use-pages';
-import { canStartShortcut, chordLabel, commandKeyLabel, isPaletteChord, SEARCH_CHORD } from './hotkeys';
+import { NEW_TAB_CHORD, SEARCH_CHORD } from './hotkeys';
 import { type Engine, type MatchFields, parseQuery, rankMatches, scoreMatch, searchUrl } from './search-query';
+import { useCloseOnChord } from './use-close-on-chord';
 
 /** The most items the launcher lists at once. */
 const MAX_ITEM_RESULTS = 20;
@@ -142,27 +144,8 @@ export function SearchProvider({ children }: { children: ReactNode }) {
     setIsOpen(true);
   }, []);
 
-  useEffect(() => {
-    /**
-     * Opens or closes the launcher from the keyboard.
-     *
-     * @param event - A key press anywhere in the page.
-     */
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (isPaletteChord(event) === false) {
-        return;
-      }
-      if (isOpen) {
-        event.preventDefault();
-        setIsOpen(false);
-      } else if (canStartShortcut(event)) {
-        event.preventDefault();
-        openSearch();
-      }
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, openSearch]);
+  useHotkey(SEARCH_CHORD, openSearch, { enabled: isOpen === false });
+  useCloseOnChord(SEARCH_CHORD, isOpen, () => setIsOpen(false));
 
   const controls = useMemo(() => ({ openSearch }), [openSearch]);
 
@@ -189,7 +172,6 @@ function SearchDialog({ open, onOpenChange, text, onTextChange }: SearchDialogPr
   const defaultEngine = engines.find((engine) => engine.isDefault);
   /** Whether the Enter that is choosing a row held Ctrl or ⌘: open it in a new tab. */
   const wantsNewTab = useRef(false);
-  const commandKey = commandKeyLabel();
 
   const query = parseQuery(text, engines);
   const placedItems = useMemo(
@@ -353,13 +335,13 @@ function SearchDialog({ open, onOpenChange, text, onTextChange }: SearchDialogPr
       </CommandList>
       <div className="flex flex-wrap gap-x-4 gap-y-1 border-foreground/10 border-t px-3 py-2 text-foreground/60 text-xs">
         <span>
-          <Key>↵</Key> open
+          <Kbd>Enter</Kbd> open
         </span>
         <span>
-          <Key>{commandKey} ↵</Key> open in a new tab
+          <Keys keys={chordKeys(NEW_TAB_CHORD)} /> open in a new tab
         </span>
         <span>
-          <Key>Esc</Key> close
+          <Kbd>Esc</Kbd> close
         </span>
         {bangHints === '' ? null : <span>{bangHints}</span>}
       </div>
@@ -402,12 +384,20 @@ function RowIcon({ children }: { children: ReactNode }) {
   );
 }
 
-/** A key, as the hints draw it. */
-function Key({ children }: { children: ReactNode }) {
+/**
+ * A chord's keys as caps, side by side.
+ *
+ * @param props - The keys.
+ * @param props.keys - In the order they are pressed.
+ * @returns The caps.
+ */
+export function Keys({ keys }: { keys: readonly string[] }) {
   return (
-    <kbd className="rounded border border-foreground/20 px-1 font-sans text-[0.7rem] text-foreground/80">
-      {children}
-    </kbd>
+    <KbdGroup>
+      {keys.map((key) => (
+        <Kbd key={key}>{key}</Kbd>
+      ))}
+    </KbdGroup>
   );
 }
 
@@ -439,7 +429,7 @@ export function SearchButton({ variant }: SearchButtonProps) {
       className="w-full justify-start text-foreground/60"
       iconSlot={<Search />}
       content="Search"
-      trailingSlot={<Key>{shortcut}</Key>}
+      trailingSlot={<Keys keys={chordKeys(SEARCH_CHORD)} />}
       aria-label={`Search (${shortcut})`}
       onClick={() => openSearch()}
     />
