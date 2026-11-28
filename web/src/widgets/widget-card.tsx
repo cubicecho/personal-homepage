@@ -4,8 +4,9 @@ import { LoadError } from '@/components/load-state';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { iconElement } from '@/core/page-icons';
+import { formatAgo } from '@/lib/format';
 import type { Item, Page } from '@/pages/use-pages';
-import { timeAgo, useMinuteClock, useWidgetData } from './use-widget-data';
+import { useMinuteClock, useWidgetData } from './use-widget-data';
 import { WidgetResultView } from './widget-result-view';
 import { WIDGET_TYPES } from './widget-types';
 
@@ -68,7 +69,7 @@ export function WidgetCard({ page, item, menuSlot }: WidgetCardProps) {
       contentSlot={content}
       footerSlot={
         <div className="flex min-w-0 flex-col gap-0.5 text-foreground/60 text-xs">
-          {fetchedAt === null ? null : <span>Updated {timeAgo(fetchedAt, now)}</span>}
+          {fetchedAt === null ? null : <span>Updated {formatAgo(fetchedAt, now)}</span>}
           {isStale && data?.error != null ? <span>{data.error}</span> : null}
         </div>
       }

@@ -1,11 +1,11 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { type KeyboardEvent, useEffect, useId, useState } from 'react';
+import { type KeyboardEvent, useId, useState } from 'react';
 import { IconSearchDocument, type IconSearchQuery } from '@/__generated__/graphql';
 import { bindToForm, type FieldProps, splitProps, useFieldContext, useFieldError } from '@/components/app-form';
 import { FormField } from '@/components/form-field';
 import { Button } from '@/components/ui/button';
-import { Search } from '@/components/ui/icons';
 import { Input } from '@/components/ui/input';
+import { SearchInput } from '@/components/ui/search-input';
 import { ToggleChip } from '@/components/ui/toggle-chip';
 import { Ban, Globe, ImageIcon } from '@/core/app-icons';
 import { request } from '@/core/gql';
@@ -24,8 +24,6 @@ interface IconPickerProps {
 /** The reference that means "the site's own icon": the server's FAVICON_ICON. */
 const FAVICON = 'favicon';
 const CATALOGUE_REF = /^(di|sh):/;
-/** How long typing pauses before the search is sent, in milliseconds. */
-const SEARCH_DEBOUNCE_MS = 250;
 /** Most results shown at once. */
 const SEARCH_LIMIT = 48;
 /** A chip's glyph and words on one line. ToggleChip styles only a bare string itself. */
@@ -38,23 +36,6 @@ const SOURCE_LABELS: Record<IconOption['source'], string> = {
   DASHBOARD_ICONS: 'Dashboard Icons',
   SELFHST: 'selfh.st',
 };
-
-/**
- * Gives a value after it has stopped changing for a while.
- *
- * @typeParam T - The value's type.
- * @param value - The value now.
- * @param delayMs - How long it must stay the same.
- * @returns The last value that stayed the same that long.
- */
-function useDebounced<T>(value: T, delayMs: number): T {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), delayMs);
-    return () => clearTimeout(timer);
-  }, [value, delayMs]);
-  return settled;
-}
 
 /**
  * Searches every icon by name.
@@ -131,7 +112,7 @@ function BoundIconField(props: FieldProps & IconPickerProps) {
   const [query, setQuery] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [imageError, setImageError] = useState<string | undefined>(undefined);
-  const settledQuery = useDebounced(query.trim(), SEARCH_DEBOUNCE_MS);
+  const [settledQuery, setSettledQuery] = useState('');
   const search = useIconSearch(settledQuery);
   const searchId = useId();
   const imageId = useId();
@@ -200,30 +181,21 @@ function BoundIconField(props: FieldProps & IconPickerProps) {
             <label htmlFor={searchId} className="font-medium text-sm">
               Search icons
             </label>
-            <div className="relative">
-              <Search
-                className="-translate-y-1/2 pointer-events-none absolute top-1/2 left-2.5 size-4 text-foreground/60"
-                aria-hidden
-              />
-              <Input
-                id={searchId}
-                type="search"
-                value={query}
-                autoComplete="off"
-                spellCheck={false}
-                placeholder="jellyfin, router, di:plex"
-                className="pl-8"
-                onChange={(event) => setQuery(event.target.value)}
-                onKeyDown={(event) =>
-                  captureEnter(event, () => {
-                    const [first] = results;
-                    if (first !== undefined) {
-                      choose(first.ref);
-                    }
-                  })
+            <SearchInput
+              id={searchId}
+              value={query}
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="jellyfin, router, di:plex"
+              onChangeText={setQuery}
+              onSettledText={(text) => setSettledQuery(text.trim())}
+              onSubmitEditing={() => {
+                const [first] = results;
+                if (first !== undefined) {
+                  choose(first.ref);
                 }
-              />
-            </div>
+              }}
+            />
             <p className="text-foreground/60 text-xs">
               Built-in icons, Dashboard Icons and selfh.st icons. Start with di: or sh: to search one library.
             </p>

@@ -11,8 +11,6 @@ export type WidgetResult = NonNullable<WidgetData['result']>;
 
 const MS_PER_SECOND = 1000;
 const MS_PER_MINUTE = 60_000;
-const MINUTES_PER_HOUR = 60;
-const HOURS_PER_DAY = 24;
 
 /**
  * A widget item's data. The server fetches it and keeps it for the widget's cache time; this asks again
@@ -47,27 +45,4 @@ export function useMinuteClock(): number {
     return () => clearInterval(timer);
   }, []);
   return now;
-}
-
-/**
- * Says how long ago something happened, in words.
- *
- * @param iso - When, as an ISO 8601 time.
- * @param now - The time now, in milliseconds since 1970.
- * @returns "just now", "5 minutes ago", "2 hours ago", "3 days ago".
- */
-export function timeAgo(iso: string, now: number): string {
-  const minutes = Math.max(0, Math.floor((now - Date.parse(iso)) / MS_PER_MINUTE));
-  if (minutes < 1) {
-    return 'just now';
-  }
-  if (minutes < MINUTES_PER_HOUR) {
-    return minutes === 1 ? '1 minute ago' : `${minutes} minutes ago`;
-  }
-  const hours = Math.floor(minutes / MINUTES_PER_HOUR);
-  if (hours < HOURS_PER_DAY) {
-    return hours === 1 ? '1 hour ago' : `${hours} hours ago`;
-  }
-  const days = Math.floor(hours / HOURS_PER_DAY);
-  return days === 1 ? '1 day ago' : `${days} days ago`;
 }

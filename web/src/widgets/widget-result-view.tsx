@@ -5,7 +5,7 @@ import { ListItem } from '@/components/list-item';
 import { PropertyList, PropertyRow } from '@/components/property-list';
 import { StatTile } from '@/components/stat-tile';
 import { TriangleAlert } from '@/components/ui/icons';
-import { timeAgo } from './use-widget-data';
+import { formatAgo } from '@/lib/format';
 import { weatherGlyph } from './widget-types';
 
 type ApiResult = Extract<WidgetResultFieldsFragment, { __typename: 'ApiWidgetResult' }>;
@@ -84,7 +84,7 @@ function RssResultView({ result, now }: { result: RssResult; now: number }) {
           key={entry.url ?? `${entry.title}-${index}`}
           title={entry.title}
           description={entry.summary ?? undefined}
-          meta={entry.publishedAt === null ? undefined : timeAgo(entry.publishedAt, now)}
+          meta={entry.publishedAt === null ? undefined : formatAgo(entry.publishedAt, now)}
           linkSlot={
             entry.url === null ? undefined : (
               // biome-ignore lint/a11y/useAnchorContent: ListItem draws the row's title and lines inside this link.
